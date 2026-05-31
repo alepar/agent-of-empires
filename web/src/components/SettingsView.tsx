@@ -310,6 +310,12 @@ export function SettingsView({
               onChange={(v) => saveField("sandbox", sandbox, "mount_ssh", v)}
             />
             <ToggleField
+              label="New panes follow the agent"
+              description="In sandboxed sessions, new tmux panes (Ctrl+b c, splits) enter the container instead of a host shell"
+              checked={(sandbox.panes_follow_agent as boolean) ?? false}
+              onChange={(v) => saveField("sandbox", sandbox, "panes_follow_agent", v)}
+            />
+            <ToggleField
               label="Auto cleanup"
               description="Remove containers when sessions are deleted"
               checked={(sandbox.auto_cleanup as boolean) ?? true}

@@ -240,6 +240,17 @@
       ]
     },
     {
+      "id": "settings.panes-follow-agent",
+      "kind": "live-playwright",
+      "risk": "medium",
+      "specs": [
+        "tests/live/settings-panes-follow-agent.spec.ts"
+      ],
+      "components": [
+        "web/src/components/SettingsView.tsx"
+      ]
+    },
+    {
       "id": "settings.logging-payload",
       "kind": "vitest",
       "risk": "medium",
