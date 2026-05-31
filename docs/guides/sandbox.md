@@ -74,6 +74,20 @@ environment = ["ANTHROPIC_API_KEY"]
 | `extra_volumes` | `[]` | Additional volume mounts |
 | `mount_ssh` | `false` | Mount `~/.ssh/` read-only into containers |
 | `default_terminal_mode` | `"host"` | Paired terminal location: `"host"` (on host machine) or `"container"` (inside Docker) |
+| `panes_follow_agent` | `false` | Make new tmux panes in sandboxed sessions enter the container instead of spawning a host shell |
+
+### Panes follow the agent
+
+By default the tmux server runs on the host, so only the agent pane runs
+inside the container. A pane you open by hand (`Ctrl+b c`, splits) spawns a
+host shell.
+
+Enable `sandbox.panes_follow_agent` (Settings, Sandbox tab) to make new panes
+in a sandboxed session enter the container instead. The agent pane is
+unaffected and still re-runs the agent on restart. Secret environment
+variables are not injected into these panes; use the container terminal
+companion if you need a container shell with the full environment. New panes
+work only while the container is running.
 
 ## Volume Mounts
 
