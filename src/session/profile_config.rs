@@ -205,6 +205,9 @@ pub struct SandboxConfigOverride {
     pub selinux_relabel: Option<bool>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panes_follow_agent: Option<bool>,
+
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_instruction: Option<String>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -417,6 +420,9 @@ pub fn apply_sandbox_overrides(
     }
     if let Some(selinux_relabel) = source.selinux_relabel {
         target.selinux_relabel = selinux_relabel;
+    }
+    if let Some(panes_follow_agent) = source.panes_follow_agent {
+        target.panes_follow_agent = panes_follow_agent;
     }
     if let Some(ref custom_instruction) = source.custom_instruction {
         target.custom_instruction = Some(custom_instruction.clone());
@@ -1185,5 +1191,26 @@ mod tests {
 
         let merged = merge_configs(global, &profile);
         assert_eq!(merged.environment, vec!["FROM_GLOBAL=1".to_string()]);
+    }
+
+    #[test]
+    fn test_sandbox_override_panes_follow_agent() {
+        let mut target = super::super::config::SandboxConfig::default();
+        assert!(!target.panes_follow_agent, "default must be false");
+
+        let source = SandboxConfigOverride {
+            panes_follow_agent: Some(true),
+            ..Default::default()
+        };
+        apply_sandbox_overrides(&mut target, &source);
+        assert!(target.panes_follow_agent, "override true must apply");
+
+        // A None override must leave the target untouched.
+        let mut target2 = super::super::config::SandboxConfig {
+            panes_follow_agent: true,
+            ..Default::default()
+        };
+        apply_sandbox_overrides(&mut target2, &SandboxConfigOverride::default());
+        assert!(target2.panes_follow_agent, "None override must not clear");
     }
 }

@@ -1201,6 +1201,12 @@ pub struct SandboxConfig {
     /// Container runtime to use for sandboxing (docker, podman, or apple_container)
     #[serde(default)]
     pub container_runtime: ContainerRuntimeName,
+
+    /// When enabled, manually-opened tmux panes in a sandboxed session enter
+    /// the container (via tmux `default-command`) instead of spawning a host
+    /// shell. No effect on host sessions or on the agent pane. Opt-in.
+    #[serde(default)]
+    pub panes_follow_agent: bool,
 }
 
 /// Container runtime options for sandboxing
@@ -1246,6 +1252,7 @@ impl Default for SandboxConfig {
             selinux_relabel: false,
             custom_instruction: None,
             container_runtime: ContainerRuntimeName::default(),
+            panes_follow_agent: false,
         }
     }
 }
