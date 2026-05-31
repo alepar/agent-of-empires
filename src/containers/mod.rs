@@ -156,7 +156,31 @@ impl DockerContainer {
     pub fn exec_command(&self, options: Option<&str>, cmd: &str) -> String {
         self.runtime.exec_command(&self.name, options, cmd)
     }
+}
 
+/// Build the `docker exec` shell command tmux should use as `default-command`
+/// so manually-opened panes enter the container. `docker_args` must be the
+/// non-secret `-e` flags only (the `docker_args` from `build_docker_env_args`,
+/// never its `exports`), because tmux options are readable via
+/// `tmux show-options`.
+#[expect(
+    dead_code,
+    reason = "wired up in Instance::pane_follow_default_command in a later task"
+)]
+pub(crate) fn build_pane_follow_command(
+    container: &DockerContainer,
+    workdir: &str,
+    docker_args: &str,
+) -> String {
+    let opts = if docker_args.is_empty() {
+        format!("-w {}", workdir)
+    } else {
+        format!("-w {} {}", workdir, docker_args)
+    };
+    container.exec_command(Some(&opts), "/bin/bash")
+}
+
+impl DockerContainer {
     #[tracing::instrument(target = "containers.exec", skip_all, fields(name = %self.name, cmd = ?cmd))]
     pub fn exec(&self, cmd: &[&str]) -> Result<std::process::Output> {
         let result = self.runtime.exec(&self.name, cmd);
@@ -197,6 +221,34 @@ mod tests {
 
         let cmd = container.exec_command(None, "my-agent");
         assert_eq!(cmd, "docker exec -it aoe-sandbox-test1234 my-agent");
+    }
+
+    #[test]
+    fn test_build_pane_follow_command_with_env() {
+        let mut container = DockerContainer::new("test1234567890ab", "ubuntu:latest");
+        container.runtime = ContainerRuntime::docker();
+
+        let cmd = build_pane_follow_command(
+            &container,
+            "/workspace/myproject",
+            "-e TERM -e MY_LITERAL=value",
+        );
+        assert_eq!(
+            cmd,
+            "docker exec -it -w /workspace/myproject -e TERM -e MY_LITERAL=value aoe-sandbox-test1234 /bin/bash"
+        );
+    }
+
+    #[test]
+    fn test_build_pane_follow_command_no_env() {
+        let mut container = DockerContainer::new("test1234567890ab", "ubuntu:latest");
+        container.runtime = ContainerRuntime::docker();
+
+        let cmd = build_pane_follow_command(&container, "/workspace/myproject", "");
+        assert_eq!(
+            cmd,
+            "docker exec -it -w /workspace/myproject aoe-sandbox-test1234 /bin/bash"
+        );
     }
     #[test]
     fn test_anonymous_volumes_in_create_args() {
