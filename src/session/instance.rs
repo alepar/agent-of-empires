@@ -1981,6 +1981,36 @@ impl Instance {
         }
     }
 
+    /// For a sandboxed session with `panes_follow_agent` enabled, build the
+    /// `default-command` that makes manually-opened tmux panes enter the
+    /// container. Returns `None` for host sessions or when the flag is off.
+    ///
+    /// Secret env vars are intentionally excluded: only the non-secret
+    /// `docker_args` from `build_docker_env_args` are used (the `-e KEY=value`
+    /// literals already visible in `ps`), never the `exports`, which would
+    /// otherwise leak into `tmux show-options`.
+    fn pane_follow_default_command(&mut self) -> Option<String> {
+        if !self.is_sandboxed() {
+            return None;
+        }
+        let profile = self.effective_profile();
+        let path = std::path::Path::new(&self.project_path);
+        if !super::environment::resolved_sandbox_config(&profile, path).panes_follow_agent {
+            return None;
+        }
+        let env_info = {
+            let sandbox = self.sandbox_info.as_ref()?;
+            super::environment::build_docker_env_args(&profile, sandbox, path)
+        };
+        let workdir = self.container_workdir();
+        let container = self.get_container_for_instance().ok()?;
+        Some(crate::containers::build_pane_follow_command(
+            &container,
+            &workdir,
+            &env_info.docker_args,
+        ))
+    }
+
     /// Post-launch setup: persist state, start pollers, and apply tmux options.
     fn finalize_launch(
         &mut self,
@@ -2019,6 +2049,9 @@ impl Instance {
         self.status = Status::Starting;
         self.last_start_time = Some(std::time::Instant::now());
 
+        // Resolve the pane-follow default-command (sandboxed + opted in).
+        let pane_follow_cmd = self.pane_follow_default_command();
+
         // Apply status bar options in a background thread to avoid blocking
         // the TUI on the multiple tmux subprocess calls they require.
         let session_name = session_name.to_string();
@@ -2036,6 +2069,9 @@ impl Instance {
                         branch.as_deref(),
                         sandbox.as_ref(),
                     );
+                    if let Some(ref cmd) = pane_follow_cmd {
+                        crate::tmux::status_bar::apply_default_command(&session_name, cmd);
+                    }
                 })) {
                     tracing::error!(target: "session.store", "finalize-tmux thread panicked: {:?}", panic);
                 }

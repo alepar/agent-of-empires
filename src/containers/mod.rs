@@ -163,10 +163,6 @@ impl DockerContainer {
 /// non-secret `-e` flags only (the `docker_args` from `build_docker_env_args`,
 /// never its `exports`), because tmux options are readable via
 /// `tmux show-options`.
-#[expect(
-    dead_code,
-    reason = "wired up in Instance::pane_follow_default_command in a later task"
-)]
 pub(crate) fn build_pane_follow_command(
     container: &DockerContainer,
     workdir: &str,

@@ -98,6 +98,15 @@ pub fn apply_mouse_option(session_name: &str, enabled: bool) -> Result<()> {
     set_session_option(session_name, "mouse", value)
 }
 
+/// Set the tmux `default-command` for a session so panes opened by hand
+/// inherit `command` (used to make manual panes enter the sandbox container).
+/// Non-critical: failures are logged, not propagated.
+pub fn apply_default_command(session_name: &str, command: &str) {
+    if let Err(e) = set_session_option(session_name, "default-command", command) {
+        tracing::debug!(target: "tmux.status", "Failed to set default-command: {}", e);
+    }
+}
+
 /// Apply all configured tmux options to a session.
 /// This is a unified entry point that applies status bar styling and mouse settings.
 pub fn apply_all_tmux_options(
