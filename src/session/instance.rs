@@ -1989,7 +1989,7 @@ impl Instance {
     /// `docker_args` from `build_docker_env_args` are used (the `-e KEY=value`
     /// literals already visible in `ps`), never the `exports`, which would
     /// otherwise leak into `tmux show-options`.
-    fn pane_follow_default_command(&mut self) -> Option<String> {
+    fn pane_follow_default_command(&self) -> Option<String> {
         if !self.is_sandboxed() {
             return None;
         }
@@ -1998,12 +1998,10 @@ impl Instance {
         if !super::environment::resolved_sandbox_config(&profile, path).panes_follow_agent {
             return None;
         }
-        let env_info = {
-            let sandbox = self.sandbox_info.as_ref()?;
-            super::environment::build_docker_env_args(&profile, sandbox, path)
-        };
+        let sandbox = self.sandbox_info.as_ref()?;
+        let env_info = super::environment::build_docker_env_args(&profile, sandbox, path);
+        let container = crate::containers::DockerContainer::new(&self.id, &sandbox.image);
         let workdir = self.container_workdir();
-        let container = self.get_container_for_instance().ok()?;
         Some(crate::containers::build_pane_follow_command(
             &container,
             &workdir,
@@ -2049,7 +2047,6 @@ impl Instance {
         self.status = Status::Starting;
         self.last_start_time = Some(std::time::Instant::now());
 
-        // Resolve the pane-follow default-command (sandboxed + opted in).
         let pane_follow_cmd = self.pane_follow_default_command();
 
         // Apply status bar options in a background thread to avoid blocking
