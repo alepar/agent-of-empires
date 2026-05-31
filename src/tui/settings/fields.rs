@@ -89,6 +89,7 @@ pub enum FieldKey {
     VolumeIgnoresStrategy,
     MountSsh,
     SelinuxRelabel,
+    PanesFollowAgent,
     CustomInstruction,
     ContainerRuntime,
     // Tmux
@@ -1250,6 +1251,11 @@ fn build_sandbox_fields(
         global.sandbox.selinux_relabel,
         sb.and_then(|s| s.selinux_relabel),
     );
+    let (panes_follow_agent, o_pfa) = resolve_value(
+        scope,
+        global.sandbox.panes_follow_agent,
+        sb.and_then(|s| s.panes_follow_agent),
+    );
     let (custom_instruction, o_ci) = resolve_optional(
         scope,
         global.sandbox.custom_instruction.clone(),
@@ -1461,6 +1467,18 @@ fn build_sandbox_fields(
             category: SettingsCategory::Sandbox,
             has_override: o_sel,
             inherited_display: inherited_if(o_sel, FieldValue::Bool(global.sandbox.selinux_relabel)),
+        },
+        SettingField {
+            key: FieldKey::PanesFollowAgent,
+            label: "Panes follow agent",
+            description: "New tmux panes enter the container in sandboxed sessions",
+            value: FieldValue::Bool(panes_follow_agent),
+            category: SettingsCategory::Sandbox,
+            has_override: o_pfa,
+            inherited_display: inherited_if(
+                o_pfa,
+                FieldValue::Bool(global.sandbox.panes_follow_agent),
+            ),
         },
         SettingField {
             key: FieldKey::CustomInstruction,
@@ -2665,6 +2683,7 @@ fn apply_field_to_global(field: &SettingField, config: &mut Config) {
         (FieldKey::VolumeIgnores, FieldValue::List(v)) => config.sandbox.volume_ignores = v.clone(),
         (FieldKey::MountSsh, FieldValue::Bool(v)) => config.sandbox.mount_ssh = *v,
         (FieldKey::SelinuxRelabel, FieldValue::Bool(v)) => config.sandbox.selinux_relabel = *v,
+        (FieldKey::PanesFollowAgent, FieldValue::Bool(v)) => config.sandbox.panes_follow_agent = *v,
         (FieldKey::SandboxAutoCleanup, FieldValue::Bool(v)) => config.sandbox.auto_cleanup = *v,
         (FieldKey::CpuLimit, FieldValue::OptionalText(v)) => {
             config.sandbox.cpu_limit = v.clone();
@@ -3038,6 +3057,9 @@ fn apply_field_to_profile(field: &SettingField, _global: &Config, config: &mut P
         }
         (FieldKey::SelinuxRelabel, FieldValue::Bool(v)) => {
             set_profile_override(*v, &mut config.sandbox, |s, val| s.selinux_relabel = val);
+        }
+        (FieldKey::PanesFollowAgent, FieldValue::Bool(v)) => {
+            set_profile_override(*v, &mut config.sandbox, |s, val| s.panes_follow_agent = val);
         }
         (FieldKey::SandboxAutoCleanup, FieldValue::Bool(v)) => {
             set_profile_override(*v, &mut config.sandbox, |s, val| s.auto_cleanup = val);

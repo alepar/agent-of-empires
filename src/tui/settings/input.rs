@@ -862,6 +862,11 @@ impl SettingsView {
                     s.selinux_relabel = None;
                 }
             }
+            FieldKey::PanesFollowAgent => {
+                if let Some(ref mut s) = config.sandbox {
+                    s.panes_follow_agent = None;
+                }
+            }
             FieldKey::CpuLimit => {
                 if let Some(ref mut s) = config.sandbox {
                     s.cpu_limit = None;
